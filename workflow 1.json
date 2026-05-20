@@ -1,0 +1,65 @@
+{
+  "name": "workflow 1",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "67bfb4c5-aed3-4d8e-b79d-4485be1b1295",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL@example.com",
+        "subject": "=⚠️ N8N Workflow Failed: {{ $json.workflow.name }}",
+        "message": "=<!DOCTYPE html>\n<html>\n<body style=\"font-family:Arial,sans-serif; max-width:500px; margin:30px auto; padding:20px; background:#fff3f3; border-radius:10px; border:2px solid #e74c3c;\">\n  <h2 style=\"color:#e74c3c;\">&#9888; Workflow Error Alert</h2>\n  \n  <p style=\"font-size:16px; color:#333;\">News briefing workflow failed at <strong>{{ $json.execution.startedAt || $now }}</strong></p>\n  \n  <hr style=\"border: 0; border-top: 1px solid #f5c6c6; margin: 15px 0;\">\n  \n  <h3 style=\"color:#e74c3c; margin-bottom: 10px;\">Error Details:</h3>\n  <p style=\"margin: 5px 0;\"><strong>Workflow:</strong> {{ $json.workflow.name }}</p>\n  <p style=\"margin: 5px 0;\"><strong>Message:</strong> {{ $json.execution.error.message }}</p>\n  <p style=\"margin: 5px 0;\"><strong>Node:</strong> {{ $json.execution.error.lastNodeExecuted || 'Unknown' }}</p>\n  \n  <hr style=\"border: 0; border-top: 1px solid #f5c6c6; margin: 20px 0 10px;\">\n  \n  <p style=\"color:#888; font-size:12px; text-align:center;\">This is an automated alert from your N8N AI Agent &bull; Student ID: YOUR_STUDENT_ID</p>\n</body>\n</html>",
+        "options": {}
+      },
+      "id": "bb8a6487-8506-400a-b323-6dc0aeae4558",
+      "name": "Gmail - Send Error Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        0
+      ],
+      "webhookId": "YOUR_WEBHOOK_ID",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_OAUTH2_CREDENTIAL_ID",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Send Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "bb151fec-94aa-430c-b7fb-e8eec5f06ca0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "id": "M5w5pqG1JxpSWoTh",
+  "tags": []
+}

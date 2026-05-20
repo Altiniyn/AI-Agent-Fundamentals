@@ -1,0 +1,443 @@
+{
+  "name": "workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "6ef4c693-46eb-422e-8c71-6220f252283f",
+      "name": "Schedule Trigger - 8AM Daily",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/rss.xml",
+        "options": {}
+      },
+      "id": "9019deb0-2b8c-4afa-9240-05d47ce212d5",
+      "name": "RSS - BBC News",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        144,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://techcrunch.com/feed/",
+        "options": {}
+      },
+      "id": "ad233093-f2c9-4020-89c8-59101a07495a",
+      "name": "RSS - TechCrunch",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        144,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
+        "options": {}
+      },
+      "id": "d14b3a5d-a86d-4b4d-9219-3578783f3685",
+      "name": "RSS - NYT Technology",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [
+        144,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "996b9bae-bbf0-477a-bb75-46db64cb7090",
+      "name": "Merge All Feeds",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        704,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "552a78a4-08a1-4d70-ae70-2dee00fcd1d0",
+      "name": "Loop Over Articles",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        912,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "977a9cfe-0f95-47c8-aa63-bb5a3f8fc2c9",
+      "name": "Aggregate All Summaries",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawData = $input.first().json.data || [];\n\nconst today = new Date().toLocaleDateString('en-US', {\n  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'\n});\n\nlet articlesHtml = '';\n\nfor (const entry of rawData) {\n\n  // Get the raw text from OpenAI output\n  const rawText = entry.output?.[0]?.content?.[0]?.text\n               || entry.content?.[0]?.text\n               || entry.text\n               || '{}';\n\n  // Parse the JSON that OpenAI returned\n  let parsed = {};\n  try {\n    // Remove markdown code blocks if OpenAI added them\n    const cleaned = rawText.replace(/```json|```/g, '').trim();\n    parsed = JSON.parse(cleaned);\n  } catch (e) {\n    parsed = {};\n  }\n\n  const title   = parsed.title   || entry.title   || 'No Title';\n  const link    = parsed.link    || entry.link    || '#';\n  const summary = parsed.summary || entry.summary || 'Summary not available';\n  const source  = parsed.source  || entry.source  || 'News';\n\n  const badgeColor = source.includes('BBC')        ? '#c0392b' :\n                     source.includes('TechCrunch') ? '#27ae60' :\n                     source.includes('Ahram')      ? '#e67e22' : \n                     source.includes('NY Times')   ? '#2c3e50' : '#2E75B6';\n\n  articlesHtml += `\n  <div style=\"margin-bottom:20px;padding:18px;border-left:5px solid ${badgeColor};background:#f8faff;border-radius:0 8px 8px 0;\">\n    <span style=\"display:inline-block;background:${badgeColor};color:#fff;font-size:10px;font-weight:bold;padding:2px 8px;border-radius:20px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;\">${source}</span>\n    <h3 style=\"margin:0 0 10px;color:#1F4E79;font-size:15px;line-height:1.4;\">${title}</h3>\n    <p style=\"margin:0 0 12px;color:#444;font-size:13px;line-height:1.7;\">${summary}</p>\n    <a href=\"${link}\" style=\"color:#2E75B6;font-size:12px;text-decoration:none;font-weight:bold;\">Read full article &rarr;</a>\n  </div>`;\n}\n\nconst html = `<!DOCTYPE html>\n<html>\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>\n<body style=\"margin:0;padding:0;background:#eef2f7;font-family:Arial,sans-serif;\">\n  <div style=\"max-width:620px;margin:30px auto;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.10);\">\n\n    <div style=\"background:linear-gradient(135deg,#1F4E79 0%,#2E75B6 100%);padding:36px 32px 28px;\">\n      <div style=\"font-size:36px;margin-bottom:10px;\">&#128240;</div>\n      <h1 style=\"margin:0;color:#fff;font-size:22px;font-weight:bold;\">Daily News Briefing</h1>\n      <p style=\"margin:8px 0 0;color:#b8d9f5;font-size:13px;\">${today}</p>\n    </div>\n\n    <div style=\"padding:20px 32px 8px;\">\n      <p style=\"color:#666;font-size:13px;margin:0;\">Your AI-powered morning summary from <strong>BBC News</strong>, <strong>TechCrunch</strong> &amp; <strong>Al-Ahram English</strong>.</p>\n    </div>\n\n    <div style=\"padding:12px 32px 28px;\">\n      ${articlesHtml}\n    </div>\n\n    <div style=\"background:#f0f4f8;padding:18px 32px;text-align:center;border-top:1px solid #e0e8f0;\">\n      <p style=\"margin:0;color:#aaa;font-size:11px;\">Generated by N8N AI Agent &bull; Student ID: YOUR_STUDENT_ID &bull; AIU Coursera Lab</p>\n    </div>\n\n  </div>\n</body>\n</html>`;\n\nreturn [{ json: { html, date: today } }];"
+      },
+      "id": "fc58f9ad-3025-4c29-b282-0acde9077e18",
+      "name": "Build HTML Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "=YOUR_EMAIL@example.com",
+        "subject": "=📰 Daily News Briefing — {{ $json.date }}",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "7cc9c4cd-f48c-485b-b826-cbf70aa5292f",
+      "name": "Gmail - Send Briefing",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1552,
+        64
+      ],
+      "webhookId": "YOUR_WEBHOOK_ID",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_OAUTH2_CREDENTIAL_ID",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "openai/gpt-oss-safeguard-20b",
+          "mode": "list",
+          "cachedResultName": "OPENAI/GPT-OSS-SAFEGUARD-20B"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are a news summarizer. Return ONLY a valid JSON object, no extra text.\n\nSummarize this article in exactly 2 sentences.\n\nReturn this exact format:\n{\n  \"title\": \"the article title here\",\n  \"link\": \"the article link here\",\n  \"summary\": \"your 2 sentence summary here\",\n  \"source\": \"BBC News or TechCrunch or NY Times\"\n}\n\nArticle Title: {{ $json.title }}\nArticle Link: {{ $json.link }}\nArticle Content: {{ $json.contentSnippet }}"
+            },
+            {
+              "role": "system",
+              "content": "You are a professional news summarizer. Always respond in exactly 2 sentences."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "store": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1136,
+        240
+      ],
+      "id": "fa061ebb-2ced-48b0-a1b5-5a347e312d72",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c3418fe1-6d4c-4739-902a-225bbfac82a9",
+              "name": "title",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).title }}",
+              "type": "string"
+            },
+            {
+              "id": "4ba8ce7e-4621-4a76-87f0-8f4f4458bd74",
+              "name": "summary",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).summary }}",
+              "type": "string"
+            },
+            {
+              "id": "f5a98acc-edd9-4d98-9f92-58854a26131d",
+              "name": "link",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).link }}",
+              "type": "string"
+            },
+            {
+              "id": "1d879f8e-1500-4d7e-a1e7-dbc1f8e8082e",
+              "name": "source",
+              "value": "={{ JSON.parse($json.output[0].content[0].text).source }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1504,
+        240
+      ],
+      "id": "5a1223c9-1c8a-4911-a940-458c44a0d784",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ],
+      "id": "a69d2c10-e090-4da0-bb51-e3edf3cce8c3",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        400,
+        160
+      ],
+      "id": "38c650b7-7f98-46d9-b3fd-1f60d20b186e",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        400,
+        336
+      ],
+      "id": "640b391f-1b12-49b5-8ac1-aa004a4558ad",
+      "name": "Limit2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger - 8AM Daily": {
+      "main": [
+        [
+          {
+            "node": "RSS - BBC News",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - TechCrunch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS - NYT Technology",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS - BBC News": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS - TechCrunch": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge All Feeds": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Articles": {
+      "main": [
+        [
+          {
+            "node": "Aggregate All Summaries",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate All Summaries": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML Email": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Send Briefing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS - NYT Technology": {
+      "main": [
+        [
+          {
+            "node": "Limit2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Merge All Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "Merge All Feeds",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Limit2": {
+      "main": [
+        [
+          {
+            "node": "Merge All Feeds",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "M5w5pqG1JxpSWoTh",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "96c2418c-2a56-4e9e-b0dd-caa6dc96da36",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "id": "jonH6nkLAjY22U2N",
+  "tags": []
+}
